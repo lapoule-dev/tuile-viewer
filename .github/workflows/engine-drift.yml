@@ -21,22 +21,20 @@ env:
 jobs:
   against-engine-main:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
     env:
       TUILE_REQUIRE_GPU: 1
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/linux-host
-      - name: Host libraries and a software Vulkan driver
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers libvulkan1
       - uses: ./.github/actions/rust-toolchain
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: nextest@0.9.148
       - run: scripts/bump-engine.sh "$(git ls-remote https://github.com/lapoule-dev/tuile refs/heads/main | cut -f1)"
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo nextest run --workspace --profile ci --cargo-profile ci-test

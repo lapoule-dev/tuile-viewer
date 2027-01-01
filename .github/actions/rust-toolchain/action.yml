@@ -52,8 +52,10 @@ runs:
             || { echo "::error::the CI image's ${version} toolchain has no ${want}: add it to integrations/docker/Dockerfile.ci"; exit 1; }
         done
     - if: steps.image.outputs.image != '1' && inputs.toolchain == 'stable'
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@master
       with:
+        # The engine's compiler (RUST_VERSION of its CI image): the two move together.
+        toolchain: 1.100.1
         components: ${{ inputs.components }}
         targets: ${{ inputs.targets }}
     # Keep this version equal to the image's RUST_MSRV (Dockerfile.ci) and `rust-version`.
