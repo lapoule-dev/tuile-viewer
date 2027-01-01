@@ -196,7 +196,7 @@ fn read(args: &[String]) -> Result<Option<Asked>, String> {
         topics: queue.map(|queue| TopicsOptions { queue }),
         survey: flags
             .get("--survey")
-            .map_or_else(|| Ok(SurveyTerrain::Off), |name| SurveyTerrain::named(name))?,
+            .map_or(Ok(SurveyTerrain::Off), |name| SurveyTerrain::named(name))?,
     }))
 }
 
