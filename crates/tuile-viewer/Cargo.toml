@@ -49,7 +49,7 @@ tuile-scene = { workspace = true }
 tuile-module = { workspace = true }
 tuile-tape = { workspace = true }
 tuile-terrain = { workspace = true }
-tuile-ui = { workspace = true }
+tuile-ui = { version = "0.22.0", path = "../tuile-ui" }
 tuile-wgpu = { workspace = true }
 # A host's passes over the picture (`ViewerHost::extensions`,
 # `FrameHost::extensions`). Wasm-clean.
@@ -219,7 +219,7 @@ winit = { workspace = true, features = ["android-native-activity"] }
 # The menu-bar readout is a desktop's: a phone has no menu bar, and the crates
 # behind it do not build there.
 [target.'cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))'.dependencies]
-tuile-ui = { workspace = true, features = ["statusbar"] }
+tuile-ui = { version = "0.22.0", path = "../tuile-ui", features = ["statusbar"] }
 
 # A process started from an icon gets 256 file descriptors; the tile store
 # alone wants more. The established safe wrapper over `setrlimit`, since the

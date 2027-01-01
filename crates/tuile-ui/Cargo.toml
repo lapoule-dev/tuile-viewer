@@ -4,6 +4,7 @@ description = "Render-agnostic on-screen controls for tuile viewers (navigation 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+publish = false
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
@@ -21,10 +22,10 @@ workspace = true
 statusbar = ["dep:tray-icon", "dep:muda"]
 
 [dependencies]
-tuile-camera = { version = "0.22.0", path = "../tuile-camera" }
-tuile-core = { version = "0.22.0", path = "../tuile-core" }
+tuile-camera = { workspace = true }
+tuile-core = { workspace = true }
 # The labels' lines, laid out and rasterised.
-tuile-text = { version = "0.22.0", path = "../tuile-text" }
+tuile-text = { workspace = true }
 # The menu bar's item on macOS, the notification area on Windows. No default
 # features: those are the GTK 3 backends on Linux (AppIndicator for the item,
 # GTK 3 for the menu), and GTK 3's bindings are unmaintained.

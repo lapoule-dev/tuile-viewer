@@ -11,6 +11,7 @@ a browser and in a terminal.
 |---|---|
 | `crates/tuile-viewer` | The viewer as a library: window, camera, controls, steering, scripting |
 | `crates/tuile-terminal` | The viewer drawn in a terminal |
+| `crates/tuile-ui` | The on-screen widgets: navigation, panels, budget boards |
 | `crates/tuile-viewer-bundle` | Packages the viewer as an application, and draws its icon |
 | `examples/wgpu-viewer` | The application over the public connectors |
 | `packages/tuile-viewer` | The package a web page imports |
