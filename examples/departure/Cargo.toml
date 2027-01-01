@@ -1,0 +1,27 @@
+[package]
+name = "tuile-departure"
+description = "The viewer over a globe-wide cut relief, for the departure view"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+# Nothing but the viewer and the ground it is given: no catalog, no token,
+# no network at all. The one decision a host makes is where terrain and
+# imagery come from, and this one answers in its own process.
+[dependencies]
+async-trait = { workspace = true }
+bytes = { workspace = true }
+image = { workspace = true }
+tuile-core = { version = "0.22.0", path = "../../crates/tuile-core" }
+tuile-terrain = { version = "0.22.0", path = "../../crates/tuile-terrain" }
+tuile-viewer = { version = "0.22.0", path = "../../crates/tuile-viewer" }
+
+[[bin]]
+name = "tuile-departure"
+path = "src/main.rs"

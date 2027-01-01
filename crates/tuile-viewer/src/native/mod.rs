@@ -276,6 +276,17 @@ pub fn main(embedder: impl ViewerHost) -> ! {
     } else {
         std::env::args().skip(1).collect()
     };
+    main_with(embedder, arguments)
+}
+
+/// The same, over `arguments` the host gives rather than the process's
+/// own: a host whose session has a pose or a setting of its own to open on
+/// states it here, and a person still overrides it by typing the flag.
+///
+/// What a host hands in is a command line like any other, read by the same
+/// grammar and refused the same way — not a second set of knobs beside the
+/// flags. [`main`] is this call over `std::env::args`.
+pub fn main_with(embedder: impl ViewerHost, arguments: Vec<String>) -> ! {
     let mut invocation = start::parse(&arguments);
     // The configuration: `--config`'s file, else the desktop's default one,
     // else what a file opened in the application kept. Its terrain and

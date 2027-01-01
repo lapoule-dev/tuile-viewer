@@ -884,6 +884,23 @@ impl App {
                 color: v.color,
             }));
         }
+        // The departure view's legend: what its colours are worth in
+        // metres, without which a shaded globe is a pretty picture and no
+        // measurement. Only with that view — every other one states what
+        // it means in the log line and the menu.
+        let legend = (self.views.diagnostic == tuile_wgpu::VIEW_DEPARTURE).then(|| {
+            super::departure_legend::legend(
+                active.size,
+                active.scale,
+                f64::from(self.credits.height()),
+            )
+        });
+        if let Some((mesh, _)) = legend.as_ref() {
+            nav_mesh.extend(mesh.iter().map(|v| OverlayVertex {
+                position: v.position,
+                color: v.color,
+            }));
+        }
         // The loading indicator over everything, already in device pixels.
         if let Some(spinner) = indicator {
             nav_mesh.extend(spinner.mesh().into_iter().map(|v| OverlayVertex {
@@ -897,6 +914,7 @@ impl App {
             .and_then(|bar| bar.label.as_ref())
             .into_iter()
             .chain(self.tile_labels.placed.iter())
+            .chain(legend.iter().flat_map(|(_, labels)| labels.iter()))
             .chain(
                 self.panels[super::budget_screen::BOARD]
                     .window
