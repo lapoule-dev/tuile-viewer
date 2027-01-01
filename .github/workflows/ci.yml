@@ -24,6 +24,11 @@ env:
 jobs:
   static:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
@@ -43,10 +48,6 @@ jobs:
           done
           exit $status
       - uses: ./.github/actions/linux-host
-      - name: Host libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libwayland-dev libxkbcommon-dev
       - uses: ./.github/actions/rust-toolchain
         with:
           components: rustfmt, clippy
@@ -69,29 +70,32 @@ jobs:
 
   test:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
     env:
       # A GPU test that finds no adapter fails instead of passing empty.
       TUILE_REQUIRE_GPU: 1
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/linux-host
-      - name: Host libraries and a software Vulkan driver
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers libvulkan1
       - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: nextest@0.9.148
       - run: cargo nextest run --locked --workspace --profile ci --cargo-profile ci-test
       - run: cargo test --locked --workspace --doc --profile ci-test
 
   # What a browser builds: no native build compiles it.
   wasm:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/linux-host
@@ -120,6 +124,11 @@ jobs:
   android:
     if: github.event_name != 'pull_request'
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
     env:
       LANG: C.UTF-8
     steps:
@@ -130,11 +139,5 @@ jobs:
         with:
           targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
-      - if: runner.environment == 'github-hosted'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - run: cargo install cargo-ndk --version 4.1.2 --locked
       - name: the APK
         run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" crates/tuile-viewer/android/build.sh
