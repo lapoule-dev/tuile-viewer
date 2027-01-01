@@ -3,7 +3,7 @@
 #
 # The viewer applications, built, signed and handed out when a release tag is
 # pushed — so that anyone can download them and try tuile on their own Mac or
-# phone (docs/try-tuile.md).
+# phone (the engine repository's docs/try-tuile.md).
 #
 #   macOS    a universal, Developer ID-signed, notarised and stapled .dmg,
 #            attached to the GitHub Release
@@ -18,7 +18,8 @@
 # builds, signs when the secrets exist, and uploads nothing anywhere but this
 # run's artefacts.
 #
-# Secrets and variables are named here and described in docs/releasing.md;
+# Secrets and variables are named here and described in the engine
+# repository's docs/releasing.md;
 # a missing secret skips its step with a warning instead of failing the run.
 # No public build carries a credential: scripts/release/no-bundled-credential.sh
 # fails the job if one would.
@@ -43,7 +44,7 @@ env:
 jobs:
   # What is being released, checked against the workspace.
   meta:
-    runs-on: tuile-linux
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       publish: ${{ steps.version.outputs.publish }}
@@ -70,7 +71,7 @@ jobs:
   release:
     needs: meta
     if: needs.meta.outputs.publish == 'yes'
-    runs-on: tuile-linux
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
@@ -94,7 +95,7 @@ jobs:
             exit 0
           fi
           previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$tag^" 2>/dev/null || true)"
-          guide="https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/try-tuile.md"
+          guide="https://github.com/lapoule-dev/tuile/blob/main/docs/try-tuile.md"
           {
             echo "## Try it"
             echo
@@ -275,7 +276,7 @@ jobs:
     # After the draft release exists (on a tag); on a dry run there is none.
     needs: [meta, release]
     if: ${{ !cancelled() && needs.meta.result == 'success' && needs.release.result != 'failure' }}
-    runs-on: tuile-linux
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -377,7 +378,7 @@ jobs:
   publish:
     needs: [meta, release, android]
     if: ${{ !cancelled() && needs.meta.outputs.publish == 'yes' && needs.release.result == 'success' }}
-    runs-on: tuile-linux
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:

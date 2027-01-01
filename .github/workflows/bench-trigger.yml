@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) lapoule.dev
+#
+# Tells the repository that flies the bench that the viewer has changed. It
+# moves its pin of the viewer to this commit and flies. Without this, nothing
+# proves that a viewer change still draws on the bench.
+#
+# Needs the secret BENCH_DISPATCH_TOKEN: a fine-grained token with
+# "Contents: read and write" on the receiving repository, and nothing else
+# (GITHUB_TOKEN cannot reach another repository). The receiving repository is
+# the variable BENCH_REPOSITORY, the engine's by default while the bench
+# lives there. A missing token FAILS this job: a trigger that skips quietly
+# is a bench that silently stops running.
+name: bench trigger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - name: repository_dispatch viewer-updated
+        env:
+          GH_TOKEN: ${{ secrets.BENCH_DISPATCH_TOKEN }}
+          TARGET: ${{ vars.BENCH_REPOSITORY || 'lapoule-dev/tuile' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::BENCH_DISPATCH_TOKEN is not set: the bench is not told of this change"
+            exit 1
+          fi
+          gh api "repos/$TARGET/dispatches" \
+            -f event_type=viewer-updated \
+            -f "client_payload[revision]=$GITHUB_SHA"

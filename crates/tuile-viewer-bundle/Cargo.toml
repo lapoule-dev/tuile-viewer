@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) lapoule.dev
 [package]
 name = "tuile-viewer-bundle"
 description = "Packages the tuile viewer as a macOS application bundle, and draws its icon"

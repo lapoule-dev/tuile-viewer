@@ -68,6 +68,16 @@ env_value() {
     | tail -n 1 | sed "s/^[\"']//; s/[\"']\$//"
 }
 
+# The catalog proxy is the engine's program, built from the revision of it this
+# repository pins.
+catalog_proxy() {
+  local rev
+  rev="$(sed -n 's/^tuile-core = .*rev = "\([0-9a-f]*\)".*/\1/p' "$root/Cargo.toml")"
+  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo install --locked \
+    --git https://github.com/lapoule-dev/tuile --rev "$rev" \
+    --root "$root/target/engine-tools" tuile-catalog-proxy
+}
+
 # This machine's address on the local network.
 lan_address() {
   local interface
@@ -99,7 +109,7 @@ web() {
   else
     "$root/packages/tuile-viewer/build.sh"
   fi
-  (cd "$root" && CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo build --release -p tuile-catalog-proxy)
+  catalog_proxy
 
   local listen="127.0.0.1:$port" host="localhost" scheme=http tls=()
   if [[ $lan == 1 ]]; then
@@ -133,7 +143,7 @@ web() {
   if [[ $open == 1 ]]; then
     (sleep 2 && open -a "Google Chrome" "$url") &
   fi
-  exec "$root/target/release/tuile-catalog-proxy" \
+  exec "$root/target/engine-tools/bin/tuile-catalog-proxy" \
     --env-file "$env" \
     --assets 1,2,3,3954,2275207 \
     --listen "$listen" \
@@ -215,9 +225,9 @@ android() {
     done
   fi
   "$root/crates/tuile-viewer/android/build.sh" --install
-  (cd "$root" && CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo build --release -p tuile-catalog-proxy)
+  catalog_proxy
   "$adb" reverse "tcp:$port" "tcp:$port" >/dev/null
-  "$root/target/release/tuile-catalog-proxy" \
+  "$root/target/engine-tools/bin/tuile-catalog-proxy" \
     --env-file "$env" --assets 1,2,3,3954 --listen "127.0.0.1:$port" &
   local proxy=$!
   trap 'kill $proxy 2>/dev/null' EXIT

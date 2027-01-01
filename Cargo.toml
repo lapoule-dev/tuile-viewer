@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) lapoule.dev
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/tuile-terminal",
+    "crates/tuile-viewer",
+    "crates/tuile-viewer-bundle",
+    "examples/wgpu-viewer",
+]
+
+[workspace.package]
+version = "0.22.0"
+edition = "2021"
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+authors = ["lapoule.dev"]
+repository = "https://github.com/lapoule-dev/tuile-viewer"
+homepage = "https://tuile.lapoule.dev"
+
+[workspace.dependencies]
+# Single source of truth for shared external crates, so the whole workspace
+# builds one copy of each (one DVec3, one error type, one async runtime).
+# Features are additive and unified across the graph: a feature listed here is
+# enabled wherever the dep is used — harmless for crates that don't need it.
+glam = { version = "0.33.2", features = ["serde"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+foldhash = { version = "0.2.0", default-features = false }
+bytes = "1.11.1"
+async-trait = "0.1.89"
+url = "2.5.8"
+futures-util = { version = "0.3.32", default-features = false, features = ["std", "alloc", "async-await"] }
+futures-executor = "0.3.32"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+wgpu = "30.0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+anyhow = "1.0.102"
+pollster = "0.4"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "gzip", "cookies"] }
+flate2 = "1.1.9"
+bytemuck = { version = "1", features = ["derive"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+winit = "0.30.13"
+# `std::time::Instant` panics on wasm32-unknown-unknown; this is the same type
+# on native and `performance.now()` in a browser. Already in the graph through
+# winit, which uses it for the same reason.
+web-time = "1.1"
+tempfile = "3"
+
+# THE ENGINE. Every crate of it this repository uses, at ONE revision of
+# https://github.com/lapoule-dev/tuile: a change there reaches the viewer only
+# when this revision is bumped (`scripts/bump-engine.sh <revision>`). All the
+# lines carry the same revision; two revisions would be two engines in one
+# build, whose types do not match. No version requirement, on purpose: the
+# engine's own repository overrides these with its working tree to fly its
+# bench (`[patch]`), whatever version it is at.
+tuile-atmosphere = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-bake = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-bing = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-camera = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-catalogue = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-catalogue-sources = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-cesium-ion = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-core = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-extension = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-film = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-film-native = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-metrics = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-module = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-native-fetchers = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-overlay = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-pack = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-planetary = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-scene = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-sea = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-storage-foyer = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-tape = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-telemetry = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-terrain = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-ui = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-web = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+tuile-wgpu = { git = "https://github.com/lapoule-dev/tuile", rev = "a056040ea8824deec753df8f7e791f1f49c6754d" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+panic = "warn"
+# `#[async_trait]` puts `#[must_use]` on the boxed future it returns, which is
+# must_use already: the expansion's, not ours to remove.
+double_must_use = "allow"
+
+# The engine's own patches: cargo reads them from the workspace being built
+# only, so they are repeated here, and bumped with the engine.
+# `pmtiles` with public accessors for directory entries and header sections
+# (lapoule-dev fork, branch `tuile-accessors`, one commit on top of v0.24.0).
+# The tile store's projections read an archive's directories and fetch tile
+# bytes by coalesced ranges, which needs to know where each tile lies. To be
+# dropped once the same change is released upstream.
+[patch.crates-io]
+# `draco-core` 2.6.0 with three commits (lapoule-dev fork, branch `tuile`,
+# on top of the draco-core-v2.6.0 tag): an attribute's decoded values taken
+# without a copy (`PointAttribute::take_packed_bytes`, which tuile-pnts
+# calls), `read_f32s` checked on 32-bit targets, and short reads kept as
+# `ErrorKind::Buffer`. Each is to be offered upstream; a release of tuile
+# needs them released first (docs/releasing.md).
+draco-core = { git = "https://github.com/lapoule-dev/draco-rust.git", rev = "7ca2971869a8edbce221a819c76517c38983c3a2" }
+pmtiles = { git = "https://github.com/lapoule-dev/pmtiles-rs.git", branch = "tuile-accessors" }
+# `pyroscope` 2.1.5 with a SIGPROF handler that does not call `pthread_self()`
+# on Apple arm64 (lapoule-dev fork, one commit on top of lib-2.1.5). The
+# profiling timer can land on a GCD workqueue thread whose pthread signature is
+# not signed yet; `pthread_self()` then traps on pointer authentication and the
+# viewer dies with SIGTRAP. To be dropped once the fix is released upstream.
+pyroscope = { git = "https://github.com/lapoule-dev/pyroscope-rs.git", rev = "19a3ffe17bcc45c70e62dc96e2e907a4a597e61c" }
+
+[profile.release]
+lto = "thin"
+# Profilable, because an unprofilable release build is one nobody can fix.
+#
+# `strip = true` sat here, and a `sample` of a live session came back with every
+# Rust frame as `???` — the whole engine invisible, only Metal and libsystem
+# named. The one thing a profile is for, saying *which of our functions* is
+# spending the time, was the one thing it could not do.
+#
+# `line-tables-only` is the cheap half of debug info: function names and line
+# numbers, no local variable types. It is what a sampling profiler reads, and it
+# costs a fraction of `debug = true` in size and link time. On macOS the tables
+# go to a `.dSYM` beside the binary rather than inside it, so what ships is
+# unchanged — `strip` was buying nothing here that `split-debuginfo` does not.
+debug = "line-tables-only"
+split-debuginfo = "packed"
+
+# The CI's test build: optimised, with debug assertions and overflow checks
+# on, as the engine's `ci-test`.
+[profile.ci-test]
+inherits = "release"
+debug-assertions = true
+overflow-checks = true
+lto = false
+incremental = false
+debug = "line-tables-only"
+split-debuginfo = "off"
+
+[profile.ci-test.package."*"]
+debug = false
+
+# The atmosphere's tables: unoptimised, half a minute for each one.
+[profile.dev.package.tuile-atmosphere]
+opt-level = 3
+
+# The traversal, where every scene test spends its time.
+[profile.dev.package.tuile-core]
+opt-level = 3
+
+# The budget decides every frame of every test that draws the globe.
+[profile.dev.package.tuile-budget]
+opt-level = 3
+
+# The GPU stack the render tests drive, frame after frame.
+[profile.dev.package.objc2]
+opt-level = 3
+
+[profile.dev.package.objc2-encode]
+opt-level = 3
+
+[profile.dev.package.wgpu-core]
+opt-level = 3
+
+[profile.dev.package.wgpu-hal]
+opt-level = 3
+
+[profile.dev.package.naga]
+opt-level = 3

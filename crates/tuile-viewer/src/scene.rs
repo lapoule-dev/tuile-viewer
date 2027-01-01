@@ -1072,30 +1072,23 @@ mod tests {
         }
     }
 
-    /// The repository's own examples: each opens, or is refused at the node
+    /// One of the scene language's examples, from the engine's sources.
+    fn example(name: &str) -> String {
+        crate::engine_source::read(&format!("crates/tuile-scene/tests/examples/{name}.yaml"))
+    }
+
+    /// The language's own examples: each opens, or is refused at the node
     /// this viewer cannot honour.
     #[test]
     fn the_languages_examples_open_or_are_refused_by_name() {
         let examples = [
-            (
-                include_str!("../../tuile-scene/tests/examples/view.yaml"),
-                Some("/ground/attribution"),
-            ),
-            (
-                include_str!("../../tuile-scene/tests/examples/catalogue.yaml"),
-                Some("/layers/1"),
-            ),
-            (
-                include_str!("../../tuile-scene/tests/examples/tilesets.yaml"),
-                Some("/layers/1/attribution"),
-            ),
-            (
-                include_str!("../../tuile-scene/tests/examples/evening.yaml"),
-                Some("/atmosphere"),
-            ),
+            (example("view"), Some("/ground/attribution")),
+            (example("catalogue"), Some("/layers/1")),
+            (example("tilesets"), Some("/layers/1/attribution")),
+            (example("evening"), Some("/atmosphere")),
         ];
         for (text, refused_at) in examples {
-            match (yaml(text), refused_at) {
+            match (yaml(&text), refused_at) {
                 (Ok(_), None) => {}
                 (Err(e), Some(at)) => assert_eq!(e.path, at, "{e}"),
                 (outcome, expected) => panic!("{expected:?}: {outcome:?}"),
@@ -1103,10 +1096,7 @@ mod tests {
         }
         // The design's look and sky sections are parts of a document: under
         // `scene: 0`, both open.
-        for part in [
-            include_str!("../../tuile-scene/tests/examples/design-7-look.yaml"),
-            include_str!("../../tuile-scene/tests/examples/design-7-sky.yaml"),
-        ] {
+        for part in [example("design-7-look"), example("design-7-sky")] {
             yaml(&format!("scene: 0\n{part}")).expect("opens");
         }
     }

@@ -46,3 +46,8 @@ film-bench.toml
 # copied beside them. A build artefact, and the history server is pointed at it
 # by `BENCH_PAGE_DIR` rather than it being committed.
 crates/tuile-bench-page/dist/
+
+# A local override of the engine (README.md).
+/.cargo/
+# The web package build and its pages.
+node_modules/

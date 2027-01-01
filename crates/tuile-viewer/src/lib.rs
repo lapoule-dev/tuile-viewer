@@ -17,6 +17,8 @@ mod config_file;
 mod desktop;
 mod device;
 pub mod embed;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod engine_source;
 pub mod frame_host;
 mod gate;
 mod globe;

@@ -30,10 +30,12 @@ use tuile_scene::{
 };
 
 use crate::embed::ImageryChoice;
+use crate::engine_source;
 use crate::scene::Played;
 
-const SCHEMA: &str = include_str!("../../../../tuile-scene/schema/scene.schema.json");
-const COMMITTED: &str = include_str!("../../../../../docs/25-scene-support.md");
+/// The language's schema and the committed matrix, in the engine's repository.
+const SCHEMA: &str = "crates/tuile-scene/schema/scene.schema.json";
+const SUPPORT: &str = "docs/25-scene-support.md";
 
 /// The one module a probe names that the players are offered.
 pub(super) const DIGEST: &str =
@@ -53,7 +55,7 @@ const SIZE_PX: [f64; 2] = [1280.0, 720.0];
 /// schema (`Layer.opacity`), and each word of each closed list
 /// (`TilesetGround=kept`).
 fn constructs() -> BTreeSet<String> {
-    let schema: Value = serde_json::from_str(SCHEMA).expect("the schema");
+    let schema: Value = serde_json::from_str(&engine_source::read(SCHEMA)).expect("the schema");
     let definitions = &schema["definitions"];
     let mut found = BTreeSet::new();
     let mut seen = BTreeSet::new();
@@ -525,8 +527,8 @@ fn outcome(player: Player, document: &Result<Document, String>) -> Outcome {
 /// site says so, and this is what holds it to that.
 #[test]
 fn every_player_takes_the_documentations_first_scene() {
-    let document = tuile_scene::from_yaml(include_str!(
-        "../../../../tuile-scene/tests/examples/walk.yaml"
+    let document = tuile_scene::from_yaml(&engine_source::read(
+        "crates/tuile-scene/tests/examples/walk.yaml",
     ))
     .map_err(|e| e.to_string());
     let refused: Vec<_> = PLAYERS
@@ -694,18 +696,22 @@ fn every_construct_of_the_language_is_probed() {
 fn the_support_document_is_what_the_players_do() {
     let written = document();
     if std::env::var_os("TUILE_SCENE_WRITE_SUPPORT").is_some() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/25-scene-support.md"
+        let path = engine_source::path(SUPPORT);
+        // The matrix is the engine's file: written into a working tree of it,
+        // never into cargo's checkout of the pinned revision.
+        assert!(
+            !path.components().any(|c| c.as_os_str() == "checkouts"),
+            "patch the engine to a local working tree first (README.md)"
         );
         std::fs::write(path, &written).expect("written");
         return;
     }
-    if written != COMMITTED {
+    let committed = engine_source::read(SUPPORT);
+    if written != committed {
         println!("----- BEGIN SUPPORT -----\n{written}----- END SUPPORT -----");
         let differs: Vec<(&str, &str)> = written
             .lines()
-            .filter(|line| !COMMITTED.contains(line))
+            .filter(|line| !committed.contains(line))
             .take(20)
             .map(|line| ("now", line))
             .collect();
@@ -802,9 +808,9 @@ fn nothing_is_accepted_and_ignored_but_what_is_listed() {
 /// these is written in it, and that column is then wrong.
 #[test]
 fn the_film_of_a_page_reads_no_more_of_a_scene_than_this() {
-    let film = include_str!("../../../../tuile-film-web/src/film.rs");
-    let work = include_str!("../../../../tuile-film-web/src/work.rs");
-    for source in [film, work] {
+    let film = engine_source::read("crates/tuile-film-web/src/film.rs");
+    let work = engine_source::read("crates/tuile-film-web/src/work.rs");
+    for source in [&film, &work] {
         // `self.ground.sources` is the page's own, not the scene's.
         for unread in [".sources()", ".sun()", "host::picture"] {
             assert!(!source.contains(unread), "{unread}");
@@ -819,7 +825,7 @@ fn the_film_of_a_page_reads_no_more_of_a_scene_than_this() {
         assert!(film.contains(read), "{read}");
     }
     // The command film's `picture` is taken by the command itself.
-    let command = include_str!("../../../../tuile-film-native/src/produce_command.rs");
+    let command = engine_source::read("crates/tuile-film-native/src/produce_command.rs");
     for field in [
         "width_px",
         "height_px",
