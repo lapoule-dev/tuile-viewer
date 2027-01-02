@@ -19,8 +19,9 @@
 # run's artefacts.
 #
 # Secrets and variables are named here and described in the engine
-# repository's docs/releasing.md;
-# a missing secret skips its step with a warning instead of failing the run.
+# repository's docs/releasing.md. A release (a tag) FAILS at once when a
+# signing secret is missing: nothing is released half signed. A dry run
+# builds without them and says so.
 # No public build carries a credential: scripts/release/no-bundled-credential.sh
 # fails the job if one would.
 name: Release apps
@@ -64,6 +65,36 @@ jobs:
             echo "publish=no" >>"$GITHUB_OUTPUT"
             echo "::notice::dry run of $version: nothing is uploaded"
           fi
+      # Names only: no value is read into the log.
+      - name: A release needs every signing secret
+        if: steps.version.outputs.publish == 'yes'
+        env:
+          MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 != '' }}
+          MACOS_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_P12_PASSWORD != '' }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 != '' }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID != '' }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID != '' }}
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 != '' }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD != '' }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD != '' }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS != '' }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD != '' }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID != '' }}
+        run: |
+          missing=0
+          for name in MACOS_DEVELOPER_ID_P12_BASE64 MACOS_DEVELOPER_ID_P12_PASSWORD \
+              ASC_KEY_P8_BASE64 ASC_KEY_ID ASC_ISSUER_ID \
+              IOS_DISTRIBUTION_P12_BASE64 IOS_DISTRIBUTION_P12_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 \
+              ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD \
+              ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD APPLE_TEAM_ID; do
+            if [[ "${!name}" != true ]]; then
+              echo "::error::$name is not set in this repository"
+              missing=1
+            fi
+          done
+          exit "$missing"
 
   # The GitHub Release of the tag, as a draft until the downloads are on it.
   # Notes: a header written here, then GitHub's own notes from the merged
@@ -101,7 +132,10 @@ jobs:
             echo
             echo "Download the viewer for your device, then follow [Try tuile]($guide): your own Cesium ion token, one config file, opened in the app."
             echo
-            # macOS dmg and iOS TestFlight lines are left out while the `macos` and `ios` jobs are disabled.
+            echo "- **macOS** (Apple silicon and Intel): \`Tuile-$VERSION-macos-universal.dmg\` below."
+            if [[ -n "$TESTFLIGHT_PUBLIC_LINK" ]]; then
+              echo "- **iOS**: [join the TestFlight]($TESTFLIGHT_PUBLIC_LINK)."
+            fi
             echo "- **Android** (arm64): \`Tuile-$VERSION-android-arm64.apk\` below, installed by sideloading — see the guide."
             echo
           } >notes.md
@@ -110,15 +144,9 @@ jobs:
           gh release create "$tag" "${args[@]}"
 
   macos:
-    # DISABLED: GitHub-hosted macOS runners are not available to this
-    # repository (the account's hosted-runner billing is locked) and there is
-    # no self-hosted macOS runner. To re-enable: give this job a macOS runner
-    # (`macos-15`, or a self-hosted one), delete the `if: false` line below,
-    # restore the dmg in the `publish` job's wanted assets and in the release
-    # notes, and put `macos` back in `publish`'s `needs`.
-    if: false
     # After the draft release exists (on a tag); on a dry run there is none.
     needs: [meta, release]
+    if: ${{ !cancelled() && needs.meta.result == 'success' && needs.release.result != 'failure' }}
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -194,10 +222,6 @@ jobs:
       contents: write
 
   ios:
-    # DISABLED: same reason as `macos` above (no macOS runner for this
-    # repository). To re-enable: give this job a macOS runner and delete the
-    # `if: false` line below; nothing else waits for it.
-    if: false
     needs: meta
     runs-on: macos-15
     timeout-minutes: 90
@@ -376,8 +400,8 @@ jobs:
   # The release goes public once its downloads are on it. iOS is not waited
   # for: TestFlight is reached by its own link.
   publish:
-    needs: [meta, release, android]
-    if: ${{ !cancelled() && needs.meta.outputs.publish == 'yes' && needs.release.result == 'success' }}
+    needs: [meta, release, macos, android]
+    if: ${{ !cancelled() && needs.meta.outputs.publish == 'yes' && needs.release.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' }}
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
@@ -393,8 +417,7 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
         run: |
           assets="$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
-          # The macOS dmg is not wanted while the `macos` job is disabled.
-          for want in "Tuile-$VERSION-android-arm64.apk"; do
+          for want in "Tuile-$VERSION-macos-universal.dmg" "Tuile-$VERSION-android-arm64.apk"; do
             if ! grep -qx "$want" <<<"$assets"; then
               echo "::warning::$want is not on the release: it stays a draft (publish it by hand once it is complete)"
               exit 0
