@@ -488,10 +488,17 @@ fn started(
 
 /// A worker running the package's worker script.
 fn new_worker(make: &js_sys::Function) -> Result<web_sys::Worker, String> {
-    make.call0(&JsValue::NULL)
+    let worker = make
+        .call0(&JsValue::NULL)
         .map_err(|e| format!("the geometry worker could not start: {e:?}"))?
         .dyn_into::<web_sys::Worker>()
-        .map_err(|_| "the worker factory did not return a Worker".to_owned())
+        .map_err(|_| "the worker factory did not return a Worker".to_owned())?;
+    // Its first message: the module this page compiled, which it starts from.
+    let message = js_sys::Object::new();
+    js_sys::Reflect::set(&message, &"module".into(), &wasm_bindgen::module())
+        .and_then(|_| worker.post_message(&message))
+        .map_err(|e| format!("the geometry worker was not given the module: {e:?}"))?;
+    Ok(worker)
 }
 
 /// Runs `then` once, after `wait`, on the page's own timer.

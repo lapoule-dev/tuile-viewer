@@ -191,6 +191,8 @@ fn start_viewer_with(
         CaptionSide::BottomRight => Side::Right,
     };
     super::screen::attach(&canvas, side, options.show_unsupported_message);
+    // Asked for at once and waited for by nothing.
+    super::sky::retrieve(options.sky.as_deref());
     let plan = Rc::new(Plan {
         make_worker,
         sources: options.sources.clone(),

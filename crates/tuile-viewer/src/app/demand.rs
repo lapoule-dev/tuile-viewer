@@ -212,6 +212,9 @@ pub(super) struct Settings {
     /// The sea, a host's or the viewer's own: another time, anchor or state
     /// is another picture.
     pub sea: Option<tuile_sea::SeaField>,
+    /// What is held of the sky's data: one that arrives is another picture,
+    /// under a still camera too.
+    pub sky: [bool; 3],
     /// The diagnostic view, the labels forced and the wireframe.
     pub view: (usize, bool, bool),
 }
@@ -517,6 +520,7 @@ mod tests {
                 air: tuile_atmosphere::AirTuning::default().viewer,
                 air_shown: true,
                 sea: None,
+                sky: [false; 3],
                 view: (0, false, false),
             },
         }
@@ -653,6 +657,10 @@ mod tests {
             (
                 "the atmosphere off",
                 Box::new(|p| p.settings.atmosphere.enabled = !p.settings.atmosphere.enabled),
+            ),
+            (
+                "the star table arrived",
+                Box::new(|p| p.settings.sky[1] = true),
             ),
             ("a diagnostic view", Box::new(|p| p.settings.view.0 = 1)),
             ("the labels", Box::new(|p| p.settings.view.1 = true)),

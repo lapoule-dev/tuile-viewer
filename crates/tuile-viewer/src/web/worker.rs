@@ -388,6 +388,7 @@ impl Handles {
                         tuile_core::TilesetLoader::new(
                             Arc::clone(&arena),
                             Arc::new(tuile_planetary::Held(Arc::clone(&source.fetcher))),
+                            crate::codecs::codecs(),
                         )
                         // What the page's device holds, asked at each tile.
                         .with_stored_plan_from(Arc::new(move || {

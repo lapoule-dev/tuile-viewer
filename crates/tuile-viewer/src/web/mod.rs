@@ -49,6 +49,9 @@ pub(crate) mod imagery;
 mod screen;
 #[cfg(target_arch = "wasm32")]
 mod session;
+// Its retry rule on every target, so its test runs on the host.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) mod sky;
 #[cfg(target_arch = "wasm32")]
 mod sources;
 #[cfg(target_arch = "wasm32")]

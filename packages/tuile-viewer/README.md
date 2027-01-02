@@ -41,7 +41,8 @@ The package is an ES module and resolves its own worker and wasm files with
 - from a plain `<script type="module">` that serves the package directory as is.
 
 To build it from this repository, run `packages/tuile-viewer/build.sh`. It needs the
-`wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in `Cargo.lock`.
+`wasm32-unknown-unknown` target, `wasm-bindgen-cli` at the version in `Cargo.lock` and
+Binaryen's `wasm-opt`.
 
 ## Use
 
@@ -85,6 +86,7 @@ is a canvas. It resolves once the viewer draws.
 | `showUnsupportedMessage` | Whether a viewer that cannot draw says so in the container (`true` by default). |
 | `rememberView` | Whether a viewer created without `view` opens where the last one was left, kept in the site's local storage (`true` by default). |
 | `decodeWorkers` | The most Web Workers that decode imagery and terrain beside the geometry server's: one per core less one, up to this (`4` by default). `0` decodes on the geometry server's own worker. They exchange transferred buffers: no `SharedArrayBuffer`, so no cross-origin isolation headers are needed. |
+| `sky` | The directory the sky's data is served from (the package's own `sky/` by default): the air tables, the star table and the Moon's surface, which the wasm module does not hold. A host that copies the package's files copies `sky/` with them. Each file is named by its content, so it may be cached for ever. Nothing waits for them: until they arrive the globe is drawn without air, stars or the Moon's relief. |
 | `gpuMemoryMib` | The graphics memory the ground may take, MiB, in place of the profile's own: for a page that takes pictures of a view and would rather wait for its detail than draw it coarser. Held to the least of what the device gives a session of its kind and what a tab's wasm32 heaps hold of a budget that large (about 2.6 GiB today); `ready` says what the ground got (`gpuMemoryMib`, `gpuMemoryHeld`). |
 | `pictures` | Whether the page is told of every frame, as a `picture` event (`false` by default). |
 | `airToggle` | Whether the on-screen controls have their atmosphere checkbox (`true` by default). |

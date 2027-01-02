@@ -120,6 +120,11 @@ pub(crate) struct Options {
     /// geometry server's own thread.
     #[serde(default)]
     pub decode_workers: Option<u32>,
+    /// The directory the sky's data is served from, an absolute URL
+    /// (`web::sky`): the package's own `sky/` unless the host says another.
+    #[serde(default)]
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub sky: Option<String>,
     /// How imagery is held on the GPU: `off` (the default), `auto`, `bc7` or
     /// `astc` — the host's choice, resolved against the page's own adapter.
     /// See [`tuile_wgpu::ImageryCompression`].

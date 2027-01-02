@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) lapoule.dev
+[package]
+name = "tuile-sky-export"
+description = "Writes the sky's data a page's server serves beside the web viewer"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+# A crate of its own so that the web package's build compiles the engine's
+# atmosphere for this machine, and not the whole viewer.
+[dependencies]
+pollster = { workspace = true }
+tuile-atmosphere = { workspace = true }
