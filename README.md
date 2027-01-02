@@ -14,6 +14,7 @@ a browser and in a terminal.
 | `crates/tuile-ui` | The on-screen widgets: navigation, panels, budget boards |
 | `crates/tuile-viewer-bundle` | Packages the viewer as an application, and draws its icon |
 | `examples/wgpu-viewer` | The application over the public connectors |
+| `examples/departure` | The viewer over a cut relief, for the departure view: `cargo run --release -p tuile-departure` |
 | `packages/tuile-viewer` | The package a web page imports |
 | `examples/web-viewer`, `examples/web-viewer-vite` | Pages that use it |
 

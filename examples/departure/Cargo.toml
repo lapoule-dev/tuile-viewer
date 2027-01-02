@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) lapoule.dev
 [package]
 name = "tuile-departure"
 description = "The viewer over a globe-wide cut relief, for the departure view"
@@ -18,8 +20,8 @@ workspace = true
 async-trait = { workspace = true }
 bytes = { workspace = true }
 image = { workspace = true }
-tuile-core = { version = "0.22.0", path = "../../crates/tuile-core" }
-tuile-terrain = { version = "0.22.0", path = "../../crates/tuile-terrain" }
+tuile-core = { workspace = true }
+tuile-terrain = { workspace = true }
 tuile-viewer = { version = "0.22.0", path = "../../crates/tuile-viewer" }
 
 [[bin]]
