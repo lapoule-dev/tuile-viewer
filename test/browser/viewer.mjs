@@ -48,12 +48,14 @@ const PAGE = `<!doctype html><link rel="icon" href="data:,">
 export const pictures = resolve(import.meta.dirname, 'pictures');
 
 async function serve(root) {
+  const paths = [];
   const server = createServer(async (request, response) => {
     const send = (status, type, body) => {
       response.writeHead(status, type ? { 'content-type': type } : {});
       response.end(body);
     };
     const { pathname } = new URL(request.url, 'http://local');
+    paths.push(pathname);
     const tile = /^\/ground\/(\d+)\/(\d+)\/(\d+)\.terrain$/.exec(pathname);
     if (pathname === '/') return send(200, 'text/html', PAGE);
     if (pathname === '/ground/layer.json') return send(200, 'application/json', JSON.stringify(layer));
@@ -71,7 +73,11 @@ async function serve(root) {
     send(404);
   });
   await new Promise((listening) => server.listen(0, '127.0.0.1', listening));
-  return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    asked: (path) => paths.filter((p) => p === path).length,
+    close: () => server.close(),
+  };
 }
 
 /** The server and the browser, for a whole test file. */
@@ -86,6 +92,8 @@ export async function testbed() {
   const browser = await chromium.launch({ args: FLAGS });
   return {
     visit: (options) => visit(browser, server.url, options),
+    /** How many times `path` was asked of the server, by anything. */
+    asked: server.asked,
     async close() {
       await browser.close();
       server.close();
