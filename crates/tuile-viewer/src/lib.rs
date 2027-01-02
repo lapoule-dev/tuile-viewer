@@ -81,7 +81,7 @@ mod native;
 #[cfg(not(target_arch = "wasm32"))]
 use native as shell;
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::main;
+pub use native::{main, main_with};
 
 /// The Android entry: a host's `android_main` hands its activity and itself
 /// to [`android::main`]. See `android/README.md`.

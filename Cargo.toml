@@ -8,6 +8,7 @@ members = [
     "crates/tuile-ui",
     "crates/tuile-viewer",
     "crates/tuile-viewer-bundle",
+    "examples/departure",
     "examples/wgpu-viewer",
 ]
 
@@ -60,32 +61,32 @@ tempfile = "3"
 # build, whose types do not match. No version requirement, on purpose: the
 # engine's own repository overrides these with its working tree to fly its
 # bench (`[patch]`), whatever version it is at.
-tuile-atmosphere = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-bake = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-bing = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-camera = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-catalogue = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-catalogue-sources = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-cesium-ion = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-core = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-extension = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-film = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-film-native = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-metrics = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-module = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-native-fetchers = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-overlay = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-pack = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-planetary = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-scene = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-sea = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-storage-foyer = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-tape = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-telemetry = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-terrain = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-text = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-web = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
-tuile-wgpu = { git = "https://github.com/lapoule-dev/tuile", rev = "91daf240f5b06b050dbfc36f3c1cb5fb3a3ed021" }
+tuile-atmosphere = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-bake = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-bing = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-camera = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-catalogue = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-catalogue-sources = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-cesium-ion = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-core = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-extension = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-film = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-film-native = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-metrics = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-module = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-native-fetchers = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-overlay = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-pack = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-planetary = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-scene = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-sea = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-storage-foyer = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-tape = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-telemetry = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-terrain = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-text = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-web = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
+tuile-wgpu = { git = "https://github.com/lapoule-dev/tuile", rev = "7e3c7970b9fba5ad8a195a7d449c4369bd9ea4f2" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

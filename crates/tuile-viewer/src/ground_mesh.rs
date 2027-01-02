@@ -39,7 +39,7 @@
 //! error table they were cut from, which they do not yet; until they do, a
 //! change is recorded and takes hold with the next globe.
 
-use tuile_terrain::{Pass, Simplification, Tolerance};
+use tuile_terrain::{Pass, Simplification, Tolerance, WIDEST_FACET};
 
 /// What the viewer says when the ground mesh is set: the globe in front of
 /// the person was built to the tolerance that was asked for then.
@@ -64,12 +64,14 @@ const fn at(times: f32, pass: Pass) -> Simplification {
     Simplification {
         tolerance: Tolerance::TimesOwnError(times),
         pass,
+        widest_facet: WIDEST_FACET,
     }
 }
 
 const OFF: Simplification = Simplification {
     tolerance: Tolerance::Off,
     pass: Pass::Exact,
+    widest_facet: WIDEST_FACET,
 };
 
 /// `off`, `exact`, `fast`, or either pass with the multiple of the tile's
@@ -97,6 +99,7 @@ pub(crate) fn named(text: &str) -> Result<Simplification, String> {
     Ok(Simplification {
         tolerance: Tolerance::TimesOwnError(times),
         pass,
+        widest_facet: WIDEST_FACET,
     })
 }
 

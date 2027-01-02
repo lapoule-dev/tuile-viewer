@@ -17,6 +17,7 @@ mod compensation;
 mod compression;
 mod credits;
 mod demand;
+mod departure_legend;
 #[cfg(feature = "offscreen")]
 #[cfg_attr(not(feature = "control"), allow(dead_code))]
 mod driven;
@@ -340,7 +341,7 @@ struct Active {
 /// mesh drawn in another's place (held, standing in) is hatched. The log
 /// line gives the same numbers: how many meshes wear each level, how many
 /// wear less than they asked for, how many the terrain caps.
-pub(crate) const DIAGNOSTICS: [(&str, &str); 9] = [
+pub(crate) const DIAGNOSTICS: [(&str, &str); 10] = [
     ("normal", "the real picture"),
     ("unlit", "imagery only; sun and air off"),
     (
@@ -367,6 +368,10 @@ pub(crate) const DIAGNOSTICS: [(&str, &str); 9] = [
     (
         "shadows",
         "the sun's map read: white lit, black shaded, red outside the map, blue no map; faces turned from the sun tinted",
+    ),
+    (
+        "departure",
+        "how far the surface drawn stands from the ground its mesh states: grey on it, blue under it, red over it, a decade of metres a step",
     ),
 ];
 
