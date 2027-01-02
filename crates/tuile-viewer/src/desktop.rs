@@ -100,6 +100,18 @@ pub(crate) fn drawing(outcome: Result<&str, &str>) {
     system::drawing(outcome);
 }
 
+/// Tells a page the GPU device is lost: its package starts a viewer again.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn device_lost(why: &str) {
+    crate::web::system::device_lost(why);
+}
+
+/// Tells a page a picture covers the view.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn covered() {
+    crate::web::system::covered();
+}
+
 /// Tells the embedder whether the loading indicator is up, every frame, and
 /// how far the launch has got when that is known.
 pub(crate) fn loading(shown: bool, progress: Option<f32>) {

@@ -27,6 +27,8 @@
 pub(crate) mod options;
 
 #[cfg(target_arch = "wasm32")]
+pub(crate) mod context;
+#[cfg(target_arch = "wasm32")]
 mod control;
 #[cfg(target_arch = "wasm32")]
 pub mod decode;

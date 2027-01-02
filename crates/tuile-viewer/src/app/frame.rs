@@ -41,7 +41,8 @@ impl App {
     pub(super) fn render_as(&mut self, force: bool) {
         // Covered on a desktop, or not in front on a phone — where the system
         // ends an application that uses the GPU from the background.
-        if self.occluded || !self.lifecycle.may_draw() {
+        // And on a lost device there is no frame to make, nor to count.
+        if self.the_device_is_lost() || self.occluded || !self.lifecycle.may_draw() {
             return;
         }
         let dt = self.start_the_frame();
@@ -121,6 +122,7 @@ impl App {
             old: old_imagery,
         };
         self.tell_of_the_picture(true, resolution);
+        self.tell_of_a_covered_view(rendered, resolution);
         self.note_the_turn_over(old_imagery);
         // After the draw, and deliberately: neither of these is drawing, and
         // both want the whole of `self` while the drawn tiles still borrow the
@@ -145,6 +147,26 @@ impl App {
                 .saturating_sub(uploads) as f64,
         );
     }
+
+    /// Tells the page, once, of the first picture the launch calls covered
+    /// with no ground missing: the moment a viewer started in the place of one whose
+    /// device was lost may take that one's canvas away.
+    #[cfg(target_arch = "wasm32")]
+    fn tell_of_a_covered_view(&mut self, rendered: usize, resolution: tuile_wgpu::Resolution) {
+        // The launch's own measure of a covered view: the session up, the
+        // coarse pyramid on the GPU and nothing selected left undrawn.
+        let up = self.loading.launched();
+        let Some(active) = self.active.as_mut() else {
+            return;
+        };
+        let covered = up && rendered > 0 && resolution.lost == 0 && resolution.bare == 0;
+        if covered && !std::mem::replace(&mut active.covered_told, true) {
+            crate::desktop::covered();
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn tell_of_a_covered_view(&mut self, _: usize, _: tuile_wgpu::Resolution) {}
 
     /// Tells the page what this turn's picture lacks, in the task that drew
     /// it.

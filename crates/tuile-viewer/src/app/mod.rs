@@ -33,6 +33,9 @@ mod input;
 mod landing;
 mod lifecycle;
 mod loading;
+mod loss;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use loss::DeviceLoss;
 mod messages;
 #[cfg(feature = "offscreen")]
 #[cfg_attr(not(feature = "control"), allow(dead_code))]
@@ -285,6 +288,12 @@ struct Active {
     /// The safe area, in device pixels: left, top, width, height. The whole
     /// frame on a desktop.
     safe: (f64, f64, f64, f64),
+    /// Whether the device is lost (`loss`), and whether that has been said.
+    loss: loss::DeviceLoss,
+    loss_told: bool,
+    /// Whether a page has been told that a picture covers the view.
+    #[cfg(target_arch = "wasm32")]
+    covered_told: bool,
     /// Where a traced frame is copied before being read back.
     readback: tuile_wgpu::Readback,
     /// The hosts' passes over the picture, on this device.
@@ -966,7 +975,8 @@ impl App {
         self.imagery_plan = started.imagery_plan().cloned();
         self.fit_the_layer_budget();
         // Away already: the loads wait until the application is back.
-        if self.lifecycle.phase() != lifecycle::Phase::Active {
+        let lost = self.device_lost().is_some();
+        if lost || self.lifecycle.phase() != lifecycle::Phase::Active {
             started.gate.shut();
         }
         if self.session.is_none() && !self.profile.hold_window_until_warm {
@@ -1310,8 +1320,10 @@ impl App {
         self.take_the_globe();
         // The budget window's own window, on every turn: drawn whether the
         // view is or not — hidden, occluded or warming.
-        for k in [budget_screen::BOARD, budget_screen::RESERVOIR] {
-            self.place_the_budget_window(k, None);
+        if !self.the_device_is_lost() {
+            for k in [budget_screen::BOARD, budget_screen::RESERVOIR] {
+                self.place_the_budget_window(k, None);
+            }
         }
         // Also on the turns that draw nothing — hidden and warming, or
         // occluded — so a script always has a view to read.
@@ -1331,6 +1343,10 @@ impl App {
             tracing::info!("interrupted; closing the session");
             self.close_the_tape();
             return Turn::End;
+        }
+        // Nothing left to draw with: nothing to pace, sleep until woken.
+        if self.the_device_is_lost() {
+            return Turn::Flow(ControlFlow::Wait);
         }
         // Hidden and warming: the window is not drawing, so nothing else is
         // draining the stream — and the uploads being waited for happen in the

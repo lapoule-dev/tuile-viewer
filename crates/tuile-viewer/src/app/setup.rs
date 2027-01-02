@@ -518,6 +518,30 @@ impl App {
             .with_scene(&gpu, gpu.scene_format());
         let picture_passes = super::extensions::on_device(&gpu, &targets, &self.extensions);
         let targets = targets.with_distance(&gpu, picture_passes.reads_distance());
+        // A lost device is said by its own callback: it wakes the loop, which
+        // may be asleep, and the turn takes the news (`loss`).
+        #[cfg(target_arch = "wasm32")]
+        let loss = super::loss::DeviceLoss::watch(&gpu.device, crate::web::page::poke);
+        #[cfg(not(target_arch = "wasm32"))]
+        let loss = {
+            let window = match &screen {
+                super::screen::Screen::Window(windowed) => Some(Arc::clone(&windowed.window)),
+                #[cfg(feature = "offscreen")]
+                super::screen::Screen::Offscreen(_) => None,
+            };
+            super::loss::DeviceLoss::watch(&gpu.device, move || {
+                if let Some(window) = &window {
+                    window.request_redraw();
+                }
+            })
+        };
+        // A browser's WebGL context is lost apart from any device: the
+        // canvas says so, and nothing else does.
+        #[cfg(target_arch = "wasm32")]
+        #[cfg_attr(not(feature = "offscreen"), allow(irrefutable_let_patterns))]
+        if let super::screen::Screen::Window(windowed) = &screen {
+            crate::web::context::watch(&windowed.window, &loss);
+        }
         // Built and uploaded once for the whole session.
         let shell = tuile_wgpu::prepare(&gpu, &crate::backdrop::shell_content(), DVec3::ZERO);
 
@@ -534,6 +558,10 @@ impl App {
             size,
             scale,
             safe,
+            loss,
+            loss_told: false,
+            #[cfg(target_arch = "wasm32")]
+            covered_told: false,
             readback: tuile_wgpu::Readback::default(),
             picture_passes,
             shell,
@@ -555,6 +583,15 @@ impl App {
         tracing::info!(slots = self.layer_budget.get(), "imagery layers per drape");
     }
 
+    /// Destroys the GPU device, as a driver that gives it up does: for a
+    /// test of what follows ([`crate::offscreen`]).
+    #[cfg(feature = "offscreen")]
+    pub(crate) fn destroy_the_device(&self) {
+        if let Some(active) = self.active.as_ref() {
+            active.gpu.device.destroy();
+        }
+    }
+
     /// Lets go of the surface and shrinks the render targets to nothing: a
     /// phone's application in the background keeps neither.
     pub(super) fn release_the_surface(&mut self) {
@@ -562,7 +599,9 @@ impl App {
             return;
         };
         active.screen.release();
-        active.targets.resize(&active.gpu, (1, 1));
+        if active.loss.why().is_none() {
+            active.targets.resize(&active.gpu, (1, 1));
+        }
         tracing::info!("surface released");
     }
 
@@ -624,6 +663,11 @@ pub(super) fn safe_area(window: &Window, size: (u32, u32)) -> (f64, f64, f64, f6
 }
 
 pub(super) fn configure_surface(active: &mut Active) {
+    // Configured again, a canvas shows nothing: on a lost device it would
+    // stay that way.
+    if active.loss.why().is_some() {
+        return;
+    }
     active
         .screen
         .configure(&active.gpu, active.format, active.size);

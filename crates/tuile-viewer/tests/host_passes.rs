@@ -160,7 +160,7 @@ fn near() -> Manifest {
 
 /// Straight down at midday in June over 10° east, 40° north.
 #[allow(clippy::panic, reason = "a test helper failing its test by panicking")]
-fn viewer(store: &std::path::Path, passes: bool) -> Option<OffscreenViewer> {
+pub(crate) fn viewer(store: &std::path::Path, passes: bool) -> Option<OffscreenViewer> {
     let started = OffscreenViewer::start(OffscreenStart {
         host: Arc::new(Ground(passes)),
         store: store.join("store"),
@@ -216,7 +216,7 @@ fn viewer(store: &std::path::Path, passes: bool) -> Option<OffscreenViewer> {
 
 /// Runs until the view rests: the light of the middle of its last picture,
 /// linear, 0 to 1.
-fn light_at_rest(viewer: &mut OffscreenViewer) -> f64 {
+pub(crate) fn light_at_rest(viewer: &mut OffscreenViewer) -> f64 {
     let began = Instant::now();
     let (mut last, mut quiet) = (None, 0);
     while last.is_none() || quiet < QUIET {
