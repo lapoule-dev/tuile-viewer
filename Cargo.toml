@@ -19,7 +19,7 @@ rust-version = "1.97"
 license = "MIT OR Apache-2.0"
 authors = ["lapoule.dev"]
 repository = "https://github.com/lapoule-dev/tuile-viewer"
-homepage = "https://tuile.lapoule.dev"
+homepage = "https://tuile.io"
 keywords = ["3d-tiles", "geospatial", "globe", "terrain", "ogc"]
 categories = ["science::geo", "rendering", "graphics"]
 
