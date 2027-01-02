@@ -44,6 +44,11 @@ Every engine crate comes from `lapoule-dev/tuile` at one revision, written in
 scripts/bump-engine.sh <40-character revision>
 ```
 
+The sources (`lapoule-dev/tuile-sources`) and the film's crates
+(`lapoule-dev/tuile-film`) are pinned in the same file, and each pins the
+engine itself. All must name one engine revision:
+`cargo metadata --locked --format-version 1 | scripts/check-one-engine.py`.
+
 A nightly job (`engine drift`) tries the engine's `main` and goes red when the
 next bump will need work. It commits nothing.
 

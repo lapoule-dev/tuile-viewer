@@ -82,11 +82,17 @@ fn a_connector_entry_is_listed_by_what_it_lacks() {
             ),
             (
                 "t.unnamed".to_owned(),
-                note("not yet drawable: a connector's entry names the credential it is read with")
+                note(
+                    "not yet drawable: the connector \"cesium-ion\" reads an entry with a \
+                     credential, and this entry names none"
+                )
             ),
             (
                 "t.elsewhere".to_owned(),
-                note("not yet drawable: a connector of its own, which this application lacks")
+                note(
+                    "not yet drawable: read by the connector \"another-service\", which this \
+                     application does not have (it has: cesium-ion)"
+                )
             ),
         ]
     );

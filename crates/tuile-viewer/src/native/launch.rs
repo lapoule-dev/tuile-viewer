@@ -546,6 +546,7 @@ async fn open_surface(
             tuile_core::TilesetLoader::new(
                 Arc::clone(&arena),
                 Arc::new(tuile_planetary::Held(Arc::clone(&source.fetcher))),
+                crate::codecs::codecs(),
             )
             .with_stored_plan_from(stored),
         ),

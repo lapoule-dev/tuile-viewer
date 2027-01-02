@@ -32,6 +32,11 @@ tracing-subscriber = { workspace = true }
 tuile-atmosphere = { workspace = true }
 tuile-camera = { workspace = true }
 tuile-core = { workspace = true }
+# The content formats this viewer reads, which the core does not: wired in
+# `codecs`, and proved there against real payloads.
+tuile-b3dm = { workspace = true }
+tuile-gltf = { workspace = true }
+tuile-pnts = { workspace = true }
 # The shapes a host hands over, for `HostFrame::overlays`.
 tuile-overlay = { workspace = true }
 tuile-planetary = { workspace = true }

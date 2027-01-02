@@ -808,8 +808,8 @@ fn nothing_is_accepted_and_ignored_but_what_is_listed() {
 /// these is written in it, and that column is then wrong.
 #[test]
 fn the_film_of_a_page_reads_no_more_of_a_scene_than_this() {
-    let film = engine_source::read("crates/tuile-film-web/src/film.rs");
-    let work = engine_source::read("crates/tuile-film-web/src/work.rs");
+    let film = engine_source::film("crates/tuile-film-web/src/film.rs");
+    let work = engine_source::film("crates/tuile-film-web/src/work.rs");
     for source in [&film, &work] {
         // `self.ground.sources` is the page's own, not the scene's.
         for unread in [".sources()", ".sun()", "host::picture"] {
@@ -825,7 +825,7 @@ fn the_film_of_a_page_reads_no_more_of_a_scene_than_this() {
         assert!(film.contains(read), "{read}");
     }
     // The command film's `picture` is taken by the command itself.
-    let command = engine_source::read("crates/tuile-film-native/src/produce_command.rs");
+    let command = engine_source::film("crates/tuile-film-native/src/produce_command.rs");
     for field in [
         "width_px",
         "height_px",

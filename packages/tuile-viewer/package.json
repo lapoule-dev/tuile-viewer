@@ -26,6 +26,7 @@
     "decode-worker.js",
     "wasm/tuile_viewer.js",
     "wasm/tuile_viewer_bg.wasm",
+    "sky/*",
     "README.md"
   ],
   "sideEffects": false,

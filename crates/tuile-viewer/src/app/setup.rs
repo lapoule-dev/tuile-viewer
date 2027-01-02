@@ -483,6 +483,10 @@ impl App {
         let mut renderer = TileRenderer::new(&gpu, scene_format);
         renderer.set_baked_filter(self.tileset_filter);
         renderer.set_steep_faces(&gpu.queue, self.steep_faces);
+        // A page's build holds none of the sky's data: the store it is asked
+        // into (`web::sky`). A machine's renderer holds its own, compiled in.
+        #[cfg(target_arch = "wasm32")]
+        renderer.set_sky_data(crate::web::sky::data());
         // The viewer's pass carries depth, so the overlay must declare it too.
         let overlay = OverlayRenderer::new(&gpu, surface_format, Some(DEPTH_FORMAT));
         let overlay_on_top = OverlayRenderer::new(&gpu, surface_format, Some(DEPTH_FORMAT));

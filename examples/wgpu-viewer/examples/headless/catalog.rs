@@ -19,7 +19,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use tuile_cesium_ion::proxy::{router, Catalog, Origins, ProxyConfig};
-use tuile_cesium_ion::{HttpResponse, IonError, IonHttp, ReqwestHttp};
+use tuile_cesium_ion::ReqwestHttp;
+use tuile_core::fetch::{FetchError, HttpAnswer, HttpGet};
 use tuile_native_fetchers::NativeHttp;
 use tuile_viewer::{Identity, ImageryChoice, Sources, TerrainChoice, ViewerHost};
 use url::Url;
@@ -47,8 +48,8 @@ struct Counted {
 }
 
 #[async_trait::async_trait]
-impl IonHttp for Counted {
-    async fn get(&self, url: &Url, bearer: Option<&str>) -> Result<HttpResponse, IonError> {
+impl HttpGet for Counted {
+    async fn get(&self, url: &Url, bearer: Option<&str>) -> Result<HttpAnswer, FetchError> {
         let path = url.path();
         if path.contains("/v1/assets/") && path.ends_with("/endpoint") {
             self.upstream.endpoints.fetch_add(1, Ordering::SeqCst);
