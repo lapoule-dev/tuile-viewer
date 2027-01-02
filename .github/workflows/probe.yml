@@ -1,0 +1,22 @@
+name: probe webgpu
+on:
+  push:
+    branches: [probe/webgpu-ci]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+      - run: cd probe && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.66.1 sharp@0.35.5 && npx playwright install --with-deps chromium && node probe.mjs
+      - run: dpkg -l mesa-vulkan-drivers | tail -1
