@@ -5,16 +5,9 @@ const server = createServer((q, r) => { r.setHeader('content-type', 'text/html')
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const url = `http://127.0.0.1:${server.address().port}/`;
 const base = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];
-const sets = {
-  plain: [],
-  unsafe: base,
-  swiftshader: [...base, '--use-webgpu-adapter=swiftshader', '--enable-unsafe-swiftshader'],
-  swiftshaderAngle: [...base, '--use-webgpu-adapter=swiftshader', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
-  swiftshaderVulkan: [...base, '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
-  lavapipe: [...base, '--enable-features=Vulkan', '--use-angle=vulkan', '--use-vulkan=native'],
-  lavapipeNoSurface: [...base, '--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan', '--use-angle=vulkan', '--disable-vulkan-surface'],
-};
-for (const channel of ['chromium-headless-shell', 'chromium']) {
+const full = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const sets = { full, ...Object.fromEntries(full.map((f) => ['without ' + f, full.filter((g) => g !== f)])) };
+for (const channel of ['chromium-headless-shell']) {
   for (const [name, args] of Object.entries(sets)) {
     const t = Date.now();
     let browser;
