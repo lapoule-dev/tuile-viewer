@@ -338,6 +338,17 @@ export interface ViewerEvents {
     view: { origin: Float64Array; viewProj: Float32Array; picture: Float64Array };
   };
   /**
+   * The GPU device was lost: nothing more is drawn by the viewer it was lost
+   * under. With `recovering`, one is started in its place, and the last
+   * picture stays on screen until that one covers the view
+   * (`deviceRestored`). Without — the canvas is the page's, or devices are
+   * lost too often — an `error` follows, and the page destroys this viewer
+   * and creates another, on a fresh canvas.
+   */
+  deviceLost: { message: string; recovering: boolean };
+  /** The viewer started after a `deviceLost` covers the view. */
+  deviceRestored: Record<string, never>;
+  /**
    * A recording closed (`record(false)`, the viewer destroyed, or its bound held): the bytes
    * of an MCAP file in tuile's session format, and the frames it holds.
    */

@@ -268,7 +268,7 @@ impl App {
             active.size = (size.0.max(1), size.1.max(1));
             active.safe = active.screen.safe_area(active.size);
             // A released surface is configured when it is made again.
-            if !active.screen.is_released() {
+            if !active.screen.is_released() && active.loss.why().is_none() {
                 configure_surface(active);
                 active.targets.resize(&active.gpu, active.size);
             }

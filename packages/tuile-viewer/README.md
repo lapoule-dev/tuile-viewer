@@ -150,7 +150,21 @@ readback, scripted moves). It is not available yet.
 | `attributionChanged` | `{ layer, name, attribution }`: whose pictures are on screen. |
 | `progress` | `{ tiles, bare, loading, inFlight, coverage, sharpness, converged, mib, scale, heldMib, targetMib }`, once a second: how far the picture is — what is drawn, what is still to land, and the graphics budget it happens under (`scale` above 1 is a budget that relaxed the detail it asks for). |
 | `picture` | With the `pictures` option, every turn: `{ drawn, answered, coarser, lost, bare, underDraped, changing, unchosen, former, view }`, what the frame lacks of the picture its view asks for; `unchosen` is the share (0 to 1, `null` with no ground in view) of the ground on screen that no tile drawn is on, `former` the tiles still wearing the layer before the one asked for, and `view` what puts a point of the world on the picture (`{ origin, viewProj, picture }`). All zeros and `answered`: it is that picture, whole. Told in the frame's own task, so a handler can read the canvas. |
+| `deviceLost` | `{ message, recovering }`: the GPU device was lost (a driver under memory or time pressure, a reset). The viewer it was lost under draws nothing more and reports no more pictures. |
+| `deviceRestored` | `{}`: the viewer started after a `deviceLost` covers the view. |
 | `recording` | `{ bytes, frames, reason, bound }`: a recording closed, as the bytes of its MCAP file; `reason` is `asked` or `bound`. The page saves them where it likes: a download, a message to a server. |
+
+### A lost GPU device
+
+A viewer the package made a canvas for starts again by itself, up to three times a minute:
+the same `Viewer`, its listeners, where the eye stood, and what was last asked of
+`lighting`, `sea`, `imagery`, `diagnostic`, `detail` and `pause`. The lost canvas stays on
+screen over the new one until that one covers the view; a browser may already have blanked
+it, and then the container's background shows meanwhile. A recording under way is closed
+with the lost viewer, and `budget` and `scene` requests are not asked again.
+
+A page that passed its own canvas is told (`recovering: false`, then `error`) and creates a
+viewer on a fresh one: a canvas whose context was lost may not give another.
 
 A recording is made in memory and is a page's to keep: a minute of a session at four
 pictures a second is some 20 to 30 MB. `tuile-record export|diagnose` reads it on a desktop,

@@ -56,7 +56,7 @@ thread_local! {
 /// Wakes the loop for the viewer of the moment: something was queued for it
 /// from outside a turn of the loop — a click on the menu, an answer from the
 /// clipboard.
-pub(super) fn poke() {
+pub(crate) fn poke() {
     let id = CURRENT.with(Cell::get);
     if let Some(proxy) = LOOP.with(|l| l.borrow().clone()) {
         let _ = proxy.send_event(Wake::Poke(id));
@@ -132,7 +132,7 @@ fn start_viewer_with(
     // A view the page names is the view, as the flags are a desktop's; with
     // none, the viewer opens where it was left, as an application started
     // from its icon does.
-    let remembers = options.remember_view && asked.is_none();
+    let remembers = options.remember_view && (asked.is_none() || options.recovered);
     let view = asked
         .or_else(|| {
             remembers

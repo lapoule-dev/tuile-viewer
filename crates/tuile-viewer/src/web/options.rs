@@ -109,6 +109,12 @@ pub(crate) struct Options {
     /// ended, as a desktop's application does.
     #[serde(default = "yes")]
     pub remember_view: bool,
+    /// Set by the package alone, on the viewer it starts in the place of one
+    /// whose device was lost: its `view` is where that one stood, and no view
+    /// the page named, so it is remembered as that one's was.
+    #[serde(default)]
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub recovered: bool,
     /// The most Web Workers that decode imagery and terrain beside the
     /// geometry server's: one per core less one, up to this. 0 decodes on the
     /// geometry server's own thread.

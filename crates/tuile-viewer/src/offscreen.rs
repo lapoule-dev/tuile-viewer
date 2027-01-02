@@ -947,6 +947,10 @@ impl OffscreenViewer {
                 RenderSplit::default()
             },
         };
+        // A frame still on its way from a lost device is none.
+        if self.app.device_lost().is_some() {
+            return None;
+        }
         if self.pipeline.is_some() {
             return self.landed(self.split);
         }
@@ -966,7 +970,7 @@ impl OffscreenViewer {
     /// [`OffscreenViewer::turn`] answers `None`: the viewer is to be dropped
     /// and started again.
     pub fn device_lost(&self) -> Option<String> {
-        None
+        self.app.device_lost().map(str::to_owned)
     }
 
     /// Destroys the GPU device under the viewer, as a driver that gives it up

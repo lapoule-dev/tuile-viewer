@@ -229,6 +229,18 @@ pub(crate) fn drawing(outcome: Result<&str, &str>) {
     }
 }
 
+/// The GPU device is lost: `deviceLost`, in the words of what lost it. The
+/// package starts a viewer again, or says it cannot.
+pub(crate) fn device_lost(why: &str) {
+    emit("deviceLost", |o| set(o, "message", why));
+}
+
+/// A picture with no ground missing: `covered`, once, which the package
+/// keeps to itself.
+pub(crate) fn covered() {
+    emit("covered", |_| {});
+}
+
 /// The indicator: `loading`, when it comes or goes, or its progress moves by a
 /// whole percent.
 pub(crate) fn loading(shown: bool, progress: Option<f32>) {
