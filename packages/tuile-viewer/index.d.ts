@@ -105,6 +105,13 @@ export interface ViewerOptions {
    */
   decodeWorkers?: number;
   /**
+   * The directory the sky's data is served from — the air tables, the star
+   * table and the Moon's surface, which the wasm module does not hold. The
+   * package's own `sky/` unless said. Nothing waits for them: until they
+   * arrive the globe is drawn without air, stars or the Moon's relief.
+   */
+  sky?: string;
+  /**
    * The graphics memory the ground may take, MiB, in place of the profile's
    * own: for a page that takes pictures of a view and would rather wait for
    * its detail than draw it coarser. Held to what a tab's heaps and the

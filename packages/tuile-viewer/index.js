@@ -125,6 +125,9 @@ export async function createViewer(container, options) {
     showUnsupportedMessage: o.showUnsupportedMessage ?? true,
     rememberView: o.rememberView ?? true,
     decodeWorkers: o.decodeWorkers,
+    // The sky's data, which the wasm module does not hold: the files beside
+    // this script, unless the host serves them elsewhere.
+    sky: resolve(o.sky ?? new URL("sky/", new URL(".", import.meta.url)).href),
     // Left out, the profile's own; above what a tab and the device allow,
     // held to it (`ready` says).
     gpuMemoryMib: o.gpuMemoryMib,

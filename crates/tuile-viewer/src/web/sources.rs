@@ -21,14 +21,14 @@ use tuile_cesium_ion::IonSources;
 use tuile_core::raster::{ImageryProvider, TemplateProvider};
 use tuile_planetary::Sources;
 use tuile_terrain::{HttpTerrainSource, LayerJson, TerrainSource};
-use tuile_web::{CredentialedWebFetcher, WebFetcher, WebIonHttp};
+use tuile_web::{CredentialedWebFetcher, WebFetcher, WebHttpGet};
 
 use super::options::SourcesSpec;
 
 /// The page's sources, in the worker.
 pub(crate) struct PageSources {
     /// Only when some source is named by an asset number.
-    catalog: Option<IonSources<WebIonHttp, WebFetcher>>,
+    catalog: Option<IonSources<WebHttpGet, WebFetcher>>,
     spec: SourcesSpec,
 }
 
@@ -37,7 +37,7 @@ impl PageSources {
     pub(crate) fn new(spec: SourcesSpec) -> Result<Self, String> {
         let catalog = if spec.needs_catalog() {
             Some(
-                IonSources::new(Arc::new(WebIonHttp), Arc::new(WebFetcher), "")
+                IonSources::new(Arc::new(WebHttpGet), Arc::new(WebFetcher), "")
                     .with_api_base(spec.catalog_base()?),
             )
         } else {
@@ -46,7 +46,7 @@ impl PageSources {
         Ok(Self { catalog, spec })
     }
 
-    fn catalog(&self) -> Result<&IonSources<WebIonHttp, WebFetcher>, String> {
+    fn catalog(&self) -> Result<&IonSources<WebHttpGet, WebFetcher>, String> {
         self.catalog
             .as_ref()
             .ok_or_else(|| "this page names no catalog".to_owned())

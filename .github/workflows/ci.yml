@@ -71,6 +71,10 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
+      # The sources and the film pin the engine too: one revision, or two
+      # engines in one build.
+      - name: One engine in the graph
+        run: cargo metadata --locked --format-version 1 | python3 scripts/check-one-engine.py
       - name: Every test file is in a test binary
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'

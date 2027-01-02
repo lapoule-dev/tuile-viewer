@@ -3,7 +3,8 @@
 # Copyright (c) lapoule.dev
 #
 # Builds the web package: `tuile-viewer` for wasm32, as a `cdylib`, and its
-# JavaScript bindings beside this script, under `wasm/`.
+# JavaScript bindings beside this script, under `wasm/`, with the sky's data
+# the module asks its server for under `sky/`.
 #
 #   packages/tuile-viewer/build.sh            # release
 #   packages/tuile-viewer/build.sh --dev      # unoptimised, with debug info
@@ -34,6 +35,11 @@ fi
 cd "$root"
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo rustc -p tuile-viewer --lib \
   --profile "$profile" --target wasm32-unknown-unknown --crate-type cdylib
+
+# The sky's data, which a wasm build does not hold, under the names this
+# build asks for.
+rm -rf "$here/sky"
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo run -p tuile-sky-export -- "$here/sky"
 
 rm -rf "$here/wasm"
 wasm-bindgen --target web --out-dir "$here/wasm" --out-name tuile_viewer \

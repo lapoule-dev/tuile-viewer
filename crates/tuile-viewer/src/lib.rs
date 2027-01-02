@@ -5,6 +5,7 @@
 
 mod app;
 mod backdrop;
+mod codecs;
 // Shared by every front end; the page does not list catalogues yet, so on
 // wasm nothing reads it until it does.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]

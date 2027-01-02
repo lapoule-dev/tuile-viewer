@@ -279,6 +279,7 @@ impl App {
                 air: self.air,
                 air_shown: self.nav.atmosphere_enabled(),
                 sea: self.sea_drawn().copied(),
+                sky: self.sky_held(),
                 view: (
                     self.views.diagnostic,
                     self.tile_labels.forced,
@@ -286,6 +287,14 @@ impl App {
                 ),
             },
         }
+    }
+
+    /// Which of the sky's data the renderer holds.
+    fn sky_held(&self) -> [bool; 3] {
+        self.active.as_ref().map_or([false; 3], |active| {
+            let data = active.renderer.sky_data();
+            tuile_wgpu::sky_data::SkyAsset::ALL.map(|asset| data.holds(asset))
+        })
     }
 
     /// Closes the previous frame's clock and opens this one's.
