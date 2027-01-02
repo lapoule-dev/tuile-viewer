@@ -33,8 +33,13 @@ if [[ "$have" != "$wanted" ]]; then
 fi
 
 cd "$root"
+# The stack, 4 MiB in place of the linker's 1 MiB, which is not enough: the
+# engine's budget meter alone takes 290 KiB of it in one frame, and the tile
+# worker above it 480 KiB. Past the end the module reads outside its memory,
+# the worker never answers and no ground is drawn.
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo rustc -p tuile-viewer --lib \
-  --profile "$profile" --target wasm32-unknown-unknown --crate-type cdylib
+  --profile "$profile" --target wasm32-unknown-unknown --crate-type cdylib \
+  -- -C link-arg=-zstack-size=4194304
 
 # The sky's data, which a wasm build does not hold, under the names this
 # build asks for.

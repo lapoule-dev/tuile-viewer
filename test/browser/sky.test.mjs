@@ -36,5 +36,7 @@ test('the viewer asks for the sky data its package serves, and takes it', { time
     visit.console.filter((line) => line.includes("the sky's data")),
     [],
   );
+  // Nothing of the module trapped, in the page or in a worker.
+  assert.deepEqual(visit.thrown, []);
   await visit.close();
 });
