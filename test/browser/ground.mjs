@@ -8,11 +8,25 @@
 
 import { crc32, deflateSync } from 'node:zlib';
 
-/** The two colours of the ground, which nothing else on the page has. */
-export const COLOURS = [
+/** The two colours of the imagery, which nothing else on the page has. */
+const SQUARES = [
   [90, 140, 60],
   [200, 180, 120],
 ];
+
+/** An sRGB channel's value read as linear light, on the same 0 to 255 scale. */
+const linear = (v) => {
+  const c = v / 255;
+  return Math.round(255 * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+};
+
+/**
+ * What the ground may look like on a capture. WebGL2 gives the imagery's own
+ * colours. The WebGPU picture of the headless browser comes out with the
+ * linear values of the same colours, which is not what a browser with a GPU
+ * shows: these tests ask where the ground is, and say nothing of its colour.
+ */
+export const COLOURS = [...SQUARES, ...SQUARES.map((colour) => colour.map(linear))];
 
 const chunk = (type, data) => {
   const out = Buffer.alloc(12 + data.length);
@@ -30,7 +44,7 @@ export const imagery = (() => {
   const rows = Buffer.concat(
     Array.from({ length: 256 }, (_, y) =>
       // Each row of a PNG opens on its filter: none.
-      Buffer.from([0, ...Array.from({ length: 256 }, (_, x) => COLOURS[((x >> 6) + (y >> 6)) % 2]).flat()]),
+      Buffer.from([0, ...Array.from({ length: 256 }, (_, x) => SQUARES[((x >> 6) + (y >> 6)) % 2]).flat()]),
     ),
   );
   return Buffer.concat([

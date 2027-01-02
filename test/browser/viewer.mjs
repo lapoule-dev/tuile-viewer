@@ -17,10 +17,10 @@ import { COLOURS, imagery, layer, terrain } from './ground.mjs';
 
 // WebGPU and WebGL2 both drawn by SwiftShader, on the processor: a CI runner
 // has no GPU. Measured on the Chrome this Playwright pins (161): without the
-// first there is no adapter, and without any of the other three the canvas is
-// captured white or black, whatever was drawn. Mesa's lavapipe, which the
-// native tests draw with, gives this Chrome no WebGPU: it falls back to
-// SwiftShader for it and loses the device.
+// first there is no adapter, and without any of the other three a cleared
+// canvas is captured white or black, whatever was drawn. Mesa's lavapipe,
+// which the native tests draw with, gives this Chrome no WebGPU of its own:
+// the adapter is still SwiftShader's, and the canvas or the device is lost.
 const FLAGS = [
   '--enable-unsafe-webgpu',
   '--enable-features=Vulkan',
@@ -31,8 +31,15 @@ const FLAGS = [
 /** Where the globe is seen from: whole, over the Alps. */
 export const VIEW = { lon: 5, lat: 45, altitude: 8_000_000, heading: 0, pitch: 90 };
 
-/** How long anything may take, software rendering on a small runner included. */
-export const PATIENCE = 60_000;
+/**
+ * How long a viewer may take to draw its globe. Drawn on the processor, a
+ * frame takes seconds while the ground loads, and a new viewer compiles its
+ * pipelines first: half a minute on a fast machine, more on a runner.
+ */
+export const PATIENCE = 240_000;
+
+// A small window: a capture is quicker to take and to read.
+const VIEWPORT = { width: 240, height: 180 };
 
 const TYPES = { '.js': 'text/javascript', '.wasm': 'application/wasm' };
 const PAGE = `<!doctype html><link rel="icon" href="data:,">
@@ -90,12 +97,14 @@ export async function testbed() {
  * A page with a viewer on it, drawing the test's ground.
  *
  * `backend` is the viewer's option (`auto` takes WebGPU); with `ownCanvas`
- * false the page brings the canvas, as a host may. On `page`, `window.viewer`
+ * false the page brings the canvas, as a host may. `slower` divides the rate
+ * of the page's `performance.now()`, for what the package counts over a span
+ * of time that a runner drawing on the processor would overrun. On `page`, `window.viewer`
  * is the viewer, `window.said` what it told (all but its frames) and
  * `window.drawn` how many pictures it said it drew.
  */
-async function visit(browser, url, { backend = 'auto', ownCanvas = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: 480, height: 360 } });
+async function visit(browser, url, { backend = 'auto', ownCanvas = true, slower = 1 } = {}) {
+  const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
   page.setDefaultTimeout(PATIENCE);
   const thrown = [];
@@ -114,6 +123,10 @@ async function visit(browser, url, { backend = 'auto', ownCanvas = true } = {}) 
       return device;
     };
   });
+  await page.addInitScript((slower) => {
+    const now = Performance.prototype.now;
+    if (slower !== 1) Performance.prototype.now = function () { return now.call(this) / slower; };
+  }, slower);
   await page.goto(url);
   await page.evaluate(
     async ({ backend, ownCanvas, view }) => {
@@ -132,6 +145,7 @@ async function visit(browser, url, { backend = 'auto', ownCanvas = true } = {}) 
         view,
         pictures: true,
         ui: false,
+        refiningIndicator: false,
         rememberView: false,
         sources: {
           terrain: { url: '/ground/layer.json' },
@@ -161,7 +175,7 @@ async function visit(browser, url, { backend = 'auto', ownCanvas = true } = {}) 
 
   /** The share of the page the two colours of the ground cover. */
   const ground = async (name) => {
-    const png = await page.screenshot({ path: join(pictures, `${name}.png`) });
+    const png = await page.screenshot({ path: join(pictures, `${name}.png`), timeout: PATIENCE });
     return page.evaluate(
       async ({ png, colours }) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());

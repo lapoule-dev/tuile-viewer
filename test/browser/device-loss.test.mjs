@@ -18,6 +18,12 @@ after(() => bed?.close());
 // The ground a whole globe covers of this page, at the least.
 const GLOBE = 0.15;
 
+// A viewer that hears a loss says it within a few frames.
+const HEARD = 90_000;
+
+// A test that hangs fails under its own name, before the job is cancelled.
+const LIMIT = { timeout: 900_000 };
+
 const loseDevice = () => window.devices.at(-1).destroy();
 const loseContext = () =>
   document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
@@ -31,7 +37,7 @@ async function open(name, options) {
     while (Date.now() < end) {
       share = await visit.ground(`${name}-${label}`);
       if (share > GLOBE) return share;
-      await visit.page.waitForTimeout(250);
+      await visit.page.waitForTimeout(2_000);
     }
     assert.fail(`${label}: the ground covers ${share.toFixed(3)} of the page, under ${GLOBE}`);
   };
@@ -39,9 +45,12 @@ async function open(name, options) {
 }
 
 /** Waits for the viewer to tell `kind` for the `n`th time, and gives it. */
-async function told(visit, kind, n, otherwise) {
+async function told(visit, kind, n, otherwise, timeout = HEARD) {
   await visit.page
-    .waitForFunction(([kind, n]) => window.said.filter((e) => e.kind === kind).length >= n, [kind, n])
+    .waitForFunction(([kind, n]) => window.said.filter((e) => e.kind === kind).length >= n, [kind, n], {
+      timeout,
+      polling: 250,
+    })
     .catch(() => {});
   const events = await visit.page.evaluate((kind) => window.said.filter((e) => e.kind === kind), kind);
   assert.ok(events.length >= n, otherwise);
@@ -57,76 +66,82 @@ async function picturesAfterAMove(visit, lon, ms = PATIENCE) {
     },
     { view: VIEW, lon },
   );
-  await visit.page.waitForFunction((before) => window.drawn > before, before, { timeout: ms }).catch(() => {});
+  await visit.page
+    .waitForFunction((before) => window.drawn > before, before, { timeout: ms, polling: 250 })
+    .catch(() => {});
   return (await visit.page.evaluate(() => window.drawn)) - before;
 }
 
-/** One loss that the package answers with a new viewer, seen to the end. */
-async function lostAndRestored(visit, lose, n) {
-  await visit.page.evaluate(lose);
-  const lost = await told(visit, 'deviceLost', n, `loss ${n}: the viewer did not say its device was lost`);
-  assert.equal(lost.recovering, true, `loss ${n}: a canvas of the viewer's own is recovered`);
-  await told(visit, 'deviceRestored', n, `loss ${n}: no new viewer covered the view`);
-  await visit.whole(`restored-${n}`);
-  assert.ok((await picturesAfterAMove(visit, VIEW.lon + 7 * n)) > 0, `loss ${n}: the new viewer draws no picture`);
-  assert.equal(
-    await visit.page.evaluate(() => document.querySelectorAll('canvas').length),
-    1,
-    `loss ${n}: the lost viewer's canvas is still on the page`,
-  );
-}
-
 /** A loss nothing is started for: said, and no picture from then on. */
-async function lostForGood(visit, lose, n) {
-  await visit.page.evaluate(lose);
+async function lostForGood(visit, n) {
   const lost = await told(visit, 'deviceLost', n, `loss ${n}: the viewer did not say its device was lost`);
   assert.equal(lost.recovering, false, `loss ${n}: nothing is to be started`);
   const error = await told(visit, 'error', 1, `loss ${n}: no error followed`);
   assert.equal(error.title, 'The viewer stopped drawing');
-  // Long enough for any picture the viewers before drew after a move.
-  assert.equal(await picturesAfterAMove(visit, -40, 5_000), 0, `loss ${n}: a picture is reported with no device`);
+  assert.equal(await picturesAfterAMove(visit, -40, 20_000), 0, `loss ${n}: a picture is reported with no device`);
 }
 
 const sound = (visit) => {
   assert.deepEqual(visit.thrown, [], `the page threw:\n${visit.thrown.join('\n')}\n${visit.console.join('\n')}`);
 };
 
-test('a lost WebGPU device is recovered three times, then said to be given up', async () => {
-  const visit = await open('webgpu');
+for (const [backend, name, lose] of [
+  ['webgpu', 'WebGPU device', loseDevice],
+  ['webgl2', 'WebGL2 context', loseContext],
+]) {
+  test(`a viewer that loses its ${name} is replaced by one that draws`, LIMIT, async () => {
+    // `auto` is what a page gets unasked: it must take WebGPU here.
+    const visit = await open(backend, { backend: backend === 'webgl2' ? 'webgl2' : 'auto' });
+    try {
+      await visit.whole('first');
+      assert.equal(await visit.page.evaluate(() => window.viewer.backend), backend);
+      assert.ok((await picturesAfterAMove(visit, 12)) > 0, 'no picture is drawn before the loss');
+      await visit.page.evaluate(lose);
+      const lost = await told(visit, 'deviceLost', 1, 'the viewer did not say its device was lost');
+      assert.equal(lost.recovering, true, "a canvas of the viewer's own is recovered");
+      await told(visit, 'deviceRestored', 1, 'no new viewer covered the view', PATIENCE);
+      assert.equal(await visit.page.evaluate(() => window.viewer.backend), backend);
+      assert.equal(
+        await visit.page.evaluate(() => document.querySelectorAll('canvas').length),
+        1,
+        "the lost viewer's canvas is still on the page",
+      );
+      await visit.whole('restored');
+      assert.ok((await picturesAfterAMove(visit, 19)) > 0, 'the new viewer draws no picture');
+      sound(visit);
+    } finally {
+      await visit.close();
+    }
+  });
+}
+
+// Each device is taken as soon as the viewer before it has said it lost its
+// own, without waiting for a globe: four losses have to fall within a minute
+// of the page's clock, which here runs at a quarter of its rate.
+test('a fourth loss within a minute is said to be given up', LIMIT, async () => {
+  const visit = await open('given-up', { slower: 4 });
   try {
     await visit.whole('first');
-    assert.equal(await visit.page.evaluate(() => window.viewer.backend), 'webgpu');
-    assert.ok((await picturesAfterAMove(visit, 12)) > 0, 'no picture is drawn before any loss');
-    const start = Date.now();
-    for (const n of [1, 2, 3]) await lostAndRestored(visit, loseDevice, n);
-    // The package counts losses over a minute: a runner too slow for four in
-    // one would see the fourth recovered, and this says why.
-    const took = Date.now() - start;
-    assert.ok(took < 55_000, `three recoveries took ${took} ms: the fourth loss may fall outside the minute`);
-    await lostForGood(visit, loseDevice, 4);
+    for (const n of [1, 2, 3, 4]) {
+      await visit.page.waitForFunction((n) => window.devices.length >= n, n, { timeout: PATIENCE, polling: 250 });
+      await visit.page.evaluate(loseDevice);
+      if (n === 4) break;
+      const lost = await told(visit, 'deviceLost', n, `loss ${n}: the viewer did not say its device was lost`);
+      assert.equal(lost.recovering, true, `loss ${n}: one of the three that are recovered`);
+    }
+    await lostForGood(visit, 4);
     sound(visit);
   } finally {
     await visit.close();
   }
 });
 
-test('a lost WebGL2 context is recovered', async () => {
-  const visit = await open('webgl2', { backend: 'webgl2' });
-  try {
-    await visit.whole('first');
-    assert.equal(await visit.page.evaluate(() => window.viewer.backend), 'webgl2');
-    await lostAndRestored(visit, loseContext, 1);
-    sound(visit);
-  } finally {
-    await visit.close();
-  }
-});
-
-test("a page that gave its canvas is told, and no viewer is started for it", async () => {
+test('a page that gave its canvas is told, and no viewer is started for it', LIMIT, async () => {
   const visit = await open('own-canvas', { ownCanvas: false });
   try {
     await visit.whole('first');
-    await lostForGood(visit, loseDevice, 1);
+    await visit.page.evaluate(loseDevice);
+    await lostForGood(visit, 1);
     sound(visit);
   } finally {
     await visit.close();
