@@ -961,6 +961,21 @@ impl OffscreenViewer {
         })
     }
 
+    /// Why nothing is drawn any more: the GPU device is lost, in the words of
+    /// whatever lost it; `None` while it draws. Once `Some`, every
+    /// [`OffscreenViewer::turn`] answers `None`: the viewer is to be dropped
+    /// and started again.
+    pub fn device_lost(&self) -> Option<String> {
+        None
+    }
+
+    /// Destroys the GPU device under the viewer, as a driver that gives it up
+    /// does: for a test of what follows.
+    #[doc(hidden)]
+    pub fn lose_the_device(&self) {
+        self.app.destroy_the_device();
+    }
+
     /// Where the last turn's time went.
     pub fn split(&self) -> TurnSplit {
         self.split

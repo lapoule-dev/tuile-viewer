@@ -13,6 +13,7 @@
 //! declared nowhere.
 
 mod budget_topics;
+mod device_lost;
 mod exposure;
 mod host_passes;
 mod sea_option;

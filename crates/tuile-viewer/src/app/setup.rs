@@ -555,6 +555,15 @@ impl App {
         tracing::info!(slots = self.layer_budget.get(), "imagery layers per drape");
     }
 
+    /// Destroys the GPU device, as a driver that gives it up does: for a
+    /// test of what follows ([`crate::offscreen`]).
+    #[cfg(feature = "offscreen")]
+    pub(crate) fn destroy_the_device(&self) {
+        if let Some(active) = self.active.as_ref() {
+            active.gpu.device.destroy();
+        }
+    }
+
     /// Lets go of the surface and shrinks the render targets to nothing: a
     /// phone's application in the background keeps neither.
     pub(super) fn release_the_surface(&mut self) {
