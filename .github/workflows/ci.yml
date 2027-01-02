@@ -34,12 +34,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # Strings on purpose: Actions reads the number 0 as false, so
+          # `… && 0 || 1` is always 1, the checkout is shallow and the range
+          # below cannot be read.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - name: Refuse commits that carry an assistant attribution
         if: github.event_name == 'pull_request'
         run: |
+          base='${{ github.event.pull_request.base.sha }}'
+          head='${{ github.event.pull_request.head.sha }}'
+          # A range this step cannot read, or an empty one, is a check that
+          # examined nothing: fail rather than pass on an empty list.
+          if ! commits=$(git rev-list "$base..$head" 2>&1); then
+            echo "::error::cannot read $base..$head, so no commit was checked: $commits"
+            exit 1
+          fi
+          if [ -z "$commits" ]; then
+            echo "::error::no commit found in $base..$head: the check examined nothing"
+            exit 1
+          fi
+          echo "checking $(echo "$commits" | wc -l) commit(s)"
           status=0
-          for c in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+          for c in $commits; do
             git log -1 --format=%B "$c" > "$RUNNER_TEMP/msg"
             if ! sh .githooks/commit-msg "$RUNNER_TEMP/msg"; then
               echo "::error::commit $c carries an assistant attribution"
