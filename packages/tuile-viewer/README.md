@@ -41,7 +41,8 @@ The package is an ES module and resolves its own worker and wasm files with
 - from a plain `<script type="module">` that serves the package directory as is.
 
 To build it from this repository, run `packages/tuile-viewer/build.sh`. It needs the
-`wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in `Cargo.lock`.
+`wasm32-unknown-unknown` target, `wasm-bindgen-cli` at the version in `Cargo.lock` and
+Binaryen's `wasm-opt`.
 
 ## Use
 

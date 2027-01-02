@@ -150,6 +150,18 @@ lto = "thin"
 debug = "line-tables-only"
 split-debuginfo = "packed"
 
+# The web package's module (`packages/tuile-viewer/build.sh`): what a visitor
+# downloads and compiles, so size counts. `s` and not `z`: `z` is 1.2 MB
+# smaller still, and what it costs the frame has not been measured. Neither
+# names nor line tables: a browser's trace shows function indices.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = false
+split-debuginfo = "off"
+
 # The CI's test build: optimised, with debug assertions and overflow checks
 # on, as the engine's `ci-test`.
 [profile.ci-test]

@@ -237,6 +237,16 @@ jobs:
         run: |
           version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
           cargo install wasm-bindgen-cli --version "$version" --locked
+      - name: wasm-opt, Binaryen's own build
+        run: |
+          name=binaryen-version_133
+          url=https://github.com/WebAssembly/binaryen/releases/download/version_133
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$url/$name-x86_64-linux.tar.gz"
+          curl -fsSLO "$url/$name-x86_64-linux.tar.gz.sha256"
+          sha256sum -c "$name-x86_64-linux.tar.gz.sha256"
+          tar xzf "$name-x86_64-linux.tar.gz"
+          echo "$RUNNER_TEMP/$name/bin" >> "$GITHUB_PATH"
       # The release build, as it ships: Chrome crashes on the unoptimised one.
       - run: packages/tuile-viewer/build.sh
       - uses: actions/setup-node@v4
