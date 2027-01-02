@@ -1,0 +1,12 @@
+{
+  "name": "tuile-viewer-browser-tests",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

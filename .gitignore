@@ -51,3 +51,5 @@ crates/tuile-bench-page/dist/
 /.cargo/
 # The web package build and its pages.
 node_modules/
+# What the browser tests saw.
+test/browser/pictures/

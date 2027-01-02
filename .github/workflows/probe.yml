@@ -4,19 +4,69 @@ on:
     branches: [probe/webgpu-ci]
 permissions:
   contents: read
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
 jobs:
-  probe:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d5386f013ba63b61f29483d61db4ce02bf58b87
+          path: old
+      - uses: ./.github/actions/linux-host
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: wasm32-unknown-unknown
+      - run: |
+          version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - run: |
+          export CARGO_TARGET_DIR=$PWD/target
+          mkdir out
+          time packages/tuile-viewer/build.sh --dev && cp -R packages/tuile-viewer out/new-dev
+          time old/packages/tuile-viewer/build.sh --dev && cp -R old/packages/tuile-viewer out/old-dev
+          time packages/tuile-viewer/build.sh && cp -R packages/tuile-viewer out/new-release
+          du -sh out/*/wasm/*.wasm
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out/
+          retention-days: 1
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+        package: [new-dev, old-dev, new-release]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
-      - run: cd probe && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.66.1 sharp@0.35.5 && npx playwright install --with-deps chromium && node probe.mjs
-      - run: dpkg -l mesa-vulkan-drivers | tail -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: out
+      - working-directory: test/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+      - working-directory: test/browser
+        run: npm test
+        env:
+          TUILE_VIEWER_PACKAGE: ${{ github.workspace }}/out/${{ matrix.package }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures-${{ matrix.package }}
+          path: test/browser/pictures/
+          retention-days: 1
