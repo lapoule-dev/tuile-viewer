@@ -34,12 +34,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # Strings on purpose: Actions reads the number 0 as false, so
+          # `… && 0 || 1` is always 1, the checkout is shallow and the range
+          # below cannot be read.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - name: Refuse commits that carry an assistant attribution
         if: github.event_name == 'pull_request'
         run: |
+          base='${{ github.event.pull_request.base.sha }}'
+          head='${{ github.event.pull_request.head.sha }}'
+          # A range this step cannot read, or an empty one, is a check that
+          # examined nothing: fail rather than pass on an empty list.
+          if ! commits=$(git rev-list "$base..$head" 2>&1); then
+            echo "::error::cannot read $base..$head, so no commit was checked: $commits"
+            exit 1
+          fi
+          if [ -z "$commits" ]; then
+            echo "::error::no commit found in $base..$head: the check examined nothing"
+            exit 1
+          fi
+          echo "checking $(echo "$commits" | wc -l) commit(s)"
           status=0
-          for c in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+          for c in $commits; do
             git log -1 --format=%B "$c" > "$RUNNER_TEMP/msg"
             if ! sh .githooks/commit-msg "$RUNNER_TEMP/msg"; then
               echo "::error::commit $c carries an assistant attribution"
@@ -88,6 +104,67 @@ jobs:
       - run: cargo nextest run --locked --workspace --profile ci --cargo-profile ci-test
       - run: cargo test --locked --workspace --doc --profile ci-test
 
+  # Code generated and linked. Clippy stops at analysis: a crate can pass it
+  # and still fail to link.
+  build:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    container:
+      # The engine's CI image (public), by digest: its toolchains, nextest,
+      # lavapipe, the Android SDK and cargo-ndk. The two repositories move it
+      # together.
+      image: ghcr.io/lapoule-dev/tuile-ci@sha256:d18b8f4642b7e7154a4ca8ce18f92b0b23b915b342bd9166a2a592e357fff1cc
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/linux-host
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: build Linux, every target of the workspace
+        run: cargo build --locked --workspace --all-targets
+      - name: build the Linux terminal viewer
+        run: cargo build --locked -p tuile-terminal
+
+  # The desktop application and the terminal viewer, both Apple processors.
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: build macOS arm64, every target of the workspace
+        run: cargo build --locked --workspace --all-targets
+      - name: build macOS x86_64, application and terminal viewer
+        run: cargo build --locked --target x86_64-apple-darwin -p tuile-wgpu-viewer -p tuile-terminal
+
+  # The iOS application, compiled and linked by Xcode as the release does it,
+  # unsigned: no secret is read.
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: brew install xcodegen
+      - name: build the iOS application, unsigned
+        env:
+          OUT: ${{ runner.temp }}/dist
+        run: scripts/release/ios.sh
+
   # What a browser builds: no native build compiles it.
   wasm:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
@@ -106,6 +183,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: build wasm
+        run: cargo build --locked --target wasm32-unknown-unknown -p tuile-viewer
       - run: cargo clippy --locked --target wasm32-unknown-unknown -p tuile-viewer -- -D warnings
       - name: wasm-bindgen at the locked version
         run: |
@@ -120,9 +199,8 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
 
-  # The Android shell, which no host build compiles. On main and on demand.
+  # The Android shell, which no host build compiles.
   android:
-    if: github.event_name != 'pull_request'
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     container:
       # The engine's CI image (public), by digest: its toolchains, nextest,
@@ -139,5 +217,5 @@ jobs:
         with:
           targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
-      - name: the APK
+      - name: build the Android APK
         run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" crates/tuile-viewer/android/build.sh
